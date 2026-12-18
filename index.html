@@ -90,6 +90,7 @@ body.live .dial-ring-dash{animation-duration:22s}
 @keyframes orbSpin{to{transform:rotate(360deg)}}
 .mid{position:absolute;inset:0;display:flex;flex-direction:column;align-items:center;justify-content:center;pointer-events:none;z-index:2}
 #chord{font-size:46px;line-height:1;font-weight:800;letter-spacing:.04em;text-shadow:none}
+#chord .suffix{text-transform:lowercase;font-weight:600;font-size:.78em;letter-spacing:.02em}
 #sub{color:var(--acc2);font-size:11.5px;margin-top:6px;text-transform:uppercase;letter-spacing:.1em}
 .dial button{
   position:absolute;width:13.8%;aspect-ratio:1;transform:translate(-50%,-50%);
@@ -102,11 +103,26 @@ button[aria-pressed="true"]{
   background:var(--acc)!important;color:var(--on)!important;border-color:var(--acc)!important;
   box-shadow:none!important;
 }
-.seg{display:flex;gap:6px;margin-bottom:14px}
+.seg{display:flex;gap:5px;margin-bottom:14px;align-items:stretch}
 .seg button{
-  flex:1;padding:8px 2px;border-radius:8px;border:1px solid var(--line);
+  flex:1 1 0;min-width:0;padding:8px 4px;border-radius:8px;border:1px solid var(--line);
   background:rgba(0,0,0,.28);color:var(--ink);
-  font:700 11px "Chakra Petch","Orbitron",sans-serif;letter-spacing:.05em;cursor:pointer;
+  font:700 var(--btn-fs,10.5px)/1.15 "Chakra Petch","Orbitron",sans-serif;
+  letter-spacing:.03em;cursor:pointer;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;
+  transition:border-color .2s,background .2s,color .2s,box-shadow .2s;
+}
+#modes button[data-m="maj"],
+#modes button[data-m="min"]{
+  border-color:hsla(42,95%,62%,.72);
+  background:linear-gradient(180deg, hsla(42,88%,24%,.45), hsla(36,75%,14%,.45));
+  color:#ffe299;
+  box-shadow:0 0 0 1px hsla(42,95%,62%,.18) inset;
+}
+#modes button[data-m="maj"][aria-pressed="true"],
+#modes button[data-m="min"][aria-pressed="true"]{
+  background:linear-gradient(180deg, #ffd166, #e5a93c)!important;
+  color:#1c1404!important;
+  border-color:#ffe39e!important;
 }
 #go{
   width:100%;padding:14px;border-radius:10px;border:1px solid var(--acc);
@@ -205,8 +221,8 @@ button:focus-visible,input:focus-visible,a:focus-visible{outline:2px solid var(-
 </main>
 <script>
 const NN=['C','C♯','D','D♯','E','F','F♯','G','G♯','A','A♯','B'];
-const MODES={maj:[0,2,4,5,7,9,11],min:[0,2,3,5,7,8,10],dor:[0,2,3,5,7,9,10],lyd:[0,2,4,6,7,9,11]};
-const MN={maj:'мажор',min:'мінор',dor:'дорійський',lyd:'ліддійський'};
+const MODES={maj:[0,2,4,5,7,9,11],min:[0,2,3,5,7,8,10],dor:[0,2,3,5,7,9,10],lyd:[0,2,4,6,7,9,11],mix:[0,2,4,5,7,9,10]};
+const MN={maj:'мажор',min:'мінор',dor:'дорійський',lyd:'лідійський',mix:'міксолідійський'};
 const S={tr:'soft',key:7,mode:'maj',evo:24,space:.76,master:1,deg:0,n:0,color:'base',vol:{warm:.72,glass:.68,choir:.44,sub:.14,air:.035,bells:.58,voice:.44,perc:.62}};
 const $=s=>document.querySelector(s);
 const UPD=[];
@@ -220,7 +236,7 @@ const T={
     warm:'Lead Synth',glass:'Arp Shards',choir:'Comets',sub:'Tape Core',air:'Cabin Air',bells:'Telemetry',voice:'Comets',perc:'Thrusters',
     master:'Output',sec:' s',
     tr:'Course Shift',tr_off:'Direct',tr_soft:'Orbital',tr_epic:'Warp',
-    maj:'Major',min:'Minor',dor:'Dorian',lyd:'Lydian',
+    maj:'Major',min:'Minor',dor:'Dorian',lyd:'Lydian',mix:'Mixolydian',
     free:'Open Transmission.',
     freeText:'If this soundscape serves your music - <a href="https://send.monobank.ua/jar/5ghiM5J4jj" target="_blank" rel="noopener">support the author</a>.',
     qrCap:'MONOBANK JAR · SCAN QR',
@@ -235,7 +251,7 @@ const T={
     warm:'Синт-лінія',glass:'Уривки арп',choir:'Комети',sub:'Плівкове ядро',air:'Повітря відсіку',bells:'Телеметрія',voice:'Комети',perc:'Імпульси',
     master:'Вихід',sec:' с',
     tr:'Зміна курсу',tr_off:'Прямо',tr_soft:'Орбіта',tr_epic:'Гіперстрибок',
-    maj:'Мажор',min:'Мінор',dor:'Дорійський',lyd:'Ліддійський',
+    maj:'Мажор',min:'Мінор',dor:'Дорійський',lyd:'Лідійський',mix:'Міксолідійський',
     free:'Відкритий ефір.',
     freeText:'Якщо цей простір допомагає вашій музиці - <a href="https://send.monobank.ua/jar/5ghiM5J4jj" target="_blank" rel="noopener">підтримайте автора</a>.',
     qrCap:'БАНКА MONOBANK · СКАНУЙТЕ QR',
@@ -245,16 +261,30 @@ const T={
 let lang='en';try{lang=localStorage.getItem('lang')||'en'}catch(e){}if(!T[lang])lang='en';
 try{const q=localStorage.getItem('tr');if(['off','soft','epic'].includes(q))S.tr=q}catch(e){}
 let H=205;
-const MS={maj:1,lyd:.8,dor:.35,min:0};
+const MS={maj:1,lyd:.8,mix:.65,dor:.35,min:0};
 const PAL=[205,192,222,184,212,232,198,210,188,226,200,216];
-function setHue(){const idx=((S.key*7)%12);const g=PAL[idx];H+=((g-H)%360+540)%360-180;const r=document.documentElement.style;r.setProperty('--h',H);r.setProperty('--m',MS[S.mode])}
+function setHue(){const idx=((S.key*7)%12);const g=PAL[idx];H+=((g-H)%360+540)%360-180;const r=document.documentElement.style;r.setProperty('--h',H);r.setProperty('--m',MS[S.mode]??.5)}
 const subLbl=()=>{$('#sub').textContent=NN[S.key]+' · '+T[lang][S.mode]+' · '+S.color};
+function fitSegButtons(){
+  document.querySelectorAll('#modes button').forEach(b=>{
+    b.style.removeProperty('--btn-fs');
+    const pad=8;
+    const avail=b.clientWidth-pad;
+    if(avail<=0)return;
+    let fs=10.5;
+    b.style.setProperty('--btn-fs',fs+'px');
+    while(b.scrollWidth>b.clientWidth+0.5&&fs>7.2){
+      fs-=0.4;
+      b.style.setProperty('--btn-fs',fs.toFixed(2)+'px');
+    }
+  });
+}
 function apply(){
   const D=T[lang];document.documentElement.lang=lang;
   document.querySelectorAll('[data-t]').forEach(e=>e.innerHTML=D[e.dataset.t]);
   $('#story').innerHTML=D.story;$('#freeText').innerHTML=D.freeText;$('#go').textContent=running?D.stop:D.play;
   document.querySelectorAll('.lang button').forEach(b=>b.setAttribute('aria-pressed',b.dataset.l===lang));
-  UPD.forEach(f=>f());subLbl();
+  UPD.forEach(f=>f());subLbl();requestAnimationFrame(fitSegButtons);
 }
 
 let ctx,bus,mst,wet,dry,bs,air,tm,bt,vt,ut,pt,fx,gx,wt,kt,cmp,gS,gM,strt,nzBuf,satCurve,closeTm,hbTimer;
@@ -263,13 +293,19 @@ const V={};
 const mf=m=>440*2**((m-69)/12);
 const off=i=>MODES[S.mode][i%7]+12*Math.floor(i/7);
 const chord=d=>[0,2,4,6,8].map(k=>off(d+k));
-const lab=d=>{const t=chord(d);return NN[(S.key+t[0])%12]+(t[2]-t[0]===6?'dim':t[1]-t[0]===3?'m':'')};
+const lab=d=>{
+  const t=chord(d);
+  const root=NN[(S.key+t[0])%12];
+  const suf=t[2]-t[0]===6?'dim':t[1]-t[0]===3?'m':'';
+  return suf?`${root}<span class="suffix">${suf}</span>`:root;
+};
 const bm=()=>36+S.key-(S.key>6?12:0);
 const COLORS={
   maj:['base','sus2','sus4','maj7','sus2','maj7'],
   min:['base','sus2','sus4','m7','sus2','m7'],
   dor:['base','sus2','sus4','dor6','m7'],
-  lyd:['base','sus2','lyd4','maj7','sus2']
+  lyd:['base','sus2','lyd4','maj7','sus2'],
+  mix:['base','sus2','sus4','7','sus2']
 };
 function schedVoice(fn,ms){
   const id=setTimeout(()=>{voiceTimers.delete(id);if(running)fn()},ms);
@@ -291,7 +327,7 @@ function allowedMidi(){
   addDeg(0);addDeg(4);
   if(S.color==='sus2')addDeg(1);
   else if(S.color==='sus4'||S.color==='lyd4')addDeg(3);
-  else if(S.color==='maj7'||S.color==='m7')addDeg(6);
+  else if(S.color==='maj7'||S.color==='m7'||S.color==='7')addDeg(6);
   else if(S.color==='dor6')addDeg(5);
   return [...new Set(r)].sort((a,b)=>a-b);
 }
@@ -300,7 +336,7 @@ function coreChordMidi(){
   const degs=[0,4];
   if(S.color==='sus2')degs.push(1);
   else if(S.color==='sus4'||S.color==='lyd4')degs.push(3);
-  else if(S.color==='maj7'||S.color==='m7')degs.push(6);
+  else if(S.color==='maj7'||S.color==='m7'||S.color==='7')degs.push(6);
   else if(S.color==='dor6')degs.push(5);
   else degs.push(7);
   return degs.map(d=>{
@@ -431,7 +467,7 @@ function nextChord(){
   const sets={warm:[m(t[0]+24)],sub:[m(t[0])]};
   for(const k in sets)sets[k].forEach(x=>active.push({k,x,v:V[k](x,fade)}));
   if(air)air.frequency.setTargetAtTime(mf(m(t[0]+36)),ctx.currentTime,3);
-  $('#chord').textContent=lab(S.deg);subLbl();snd.key=S.key;snd.mode=S.mode;
+  $('#chord').innerHTML=lab(S.deg);subLbl();snd.key=S.key;snd.mode=S.mode;
   tm=setTimeout(shift,S.evo*250*(.8+Math.random()*.4));
 }
 const CAP={warm:2,glass:2,choir:2};
@@ -672,7 +708,7 @@ async function start(){
   const b=bm(),t=chord(0),m=o=>b+o;
   active=[{k:'warm',x:m(t[0]+24),v:V.warm(m(t[0]+24),3.5)}];
   air.frequency.setTargetAtTime(mf(m(t[0]+36)),t0,3);
-  $('#chord').textContent=lab(0);subLbl();snd.key=S.key;snd.mode=S.mode;
+  $('#chord').innerHTML=lab(0);subLbl();snd.key=S.key;snd.mode=S.mode;
   keys();
   ut=setTimeout(()=>{if(running)active.push({k:'sub',x:m(t[0]),v:V.sub(m(t[0]),3.4)})},3200);
   tm=setTimeout(()=>{if(!running)return;shift();bt=setTimeout(ins,3500);vt=setTimeout(sing,18000);ut=setTimeout(moveBass,34000);pt=setTimeout(perc,14000);strt=setTimeout(strs,14000);wt=setTimeout(wind,1500)},5500);
@@ -700,7 +736,7 @@ function refresh(){
   S.n=0;setHue();subLbl();
   document.querySelectorAll('#dial [data-k]').forEach(b=>b.setAttribute('aria-pressed',+b.dataset.k===S.key));
   document.querySelectorAll('#modes button').forEach(b=>b.setAttribute('aria-pressed',b.dataset.m===S.mode));
-  $('#chord').textContent=lab(0);
+  $('#chord').innerHTML=lab(0);
   if(running){if(S.tr==='off')nextChord();else if(snd.key!==S.key||snd.mode!==S.mode)morph()}
 }
 NN.forEach((nm,i)=>{const b=document.createElement('button'),a=i/12*2*Math.PI;b.textContent=nm;b.dataset.k=i;b.style.left=(50+43*Math.sin(a))+'%';b.style.top=(50-43*Math.cos(a))+'%';b.onclick=()=>{S.key=i;refresh()};$('#dial').appendChild(b)});
@@ -721,6 +757,7 @@ document.addEventListener('visibilitychange',()=>{
   if(!running||!ctx)return;
   if(!document.hidden&&ctx.state!=='running')ctx.resume().catch(()=>{});
 });
+window.addEventListener('resize',fitSegButtons);
 apply();trUI();refresh();
 </script>
 </body>
